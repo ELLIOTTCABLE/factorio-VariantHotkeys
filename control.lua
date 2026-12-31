@@ -1,6 +1,6 @@
 local HandmadeModes = require("control/handmade-arrangement")
 local FactoriopediaModes = require("control/factoriopedia-arrangements")
-require("control/legacy-settings") -- Carries over players' choice from the old Mode setting.
+require("control/legacy-settings") -- Migrates players' settings from older versions.
 
 ------------------------------------------------------------------------
 -- Functions to change held item/ghost.

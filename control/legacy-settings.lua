@@ -1,41 +1,32 @@
--- Older versions had a single Mode setting, which is now split into Arrangement and Looping.
--- The old setting is still declared (hidden) so its value survives, and this file copies it into the new pair once:
--- when a player joins, and when a save first loads a version with the new settings.
--- It only does so while the new pair is untouched, so it never overrides a choice made in the new settings.
+-- Factorio only tracks migrations per save, but settings can also live outside the save, in mod-settings.dat.
+-- So each player's settings carry their own schema number, in a hidden setting: how many of these migrations they've had.
+-- Append only: never reorder or remove an entry.
+---@type fun(settings: LuaCustomTable<string, ModSetting>)[]
+local migrations = {
+	-- 1: The single Mode setting was split into Arrangement and Looping.
+	function(settings)
+		-- Settings from before schema numbers existed may already have a choice in the new pair, which wins.
+		local untouched = settings["VariantHotkeys-arrangement"].value == "factoriopedia" and settings["VariantHotkeys-looping"].value
+		if not untouched then return end
 
--- The first release that has the Arrangement setting. Keep this in step with info.json when releasing.
-local FIRST_VERSION_WITH_ARRANGEMENT = "1.6.0"
+		local mode = settings["VariantHotkeys-mode"].value
+		if mode == "handmade" then
+			settings["VariantHotkeys-arrangement"] = { value = "handmade" }
+		elseif mode == "factoriopedia-non-looping" then
+			settings["VariantHotkeys-looping"] = { value = false }
+		end
+	end,
+}
 
----@param player LuaPlayer
-local function translate(player)
-	local settings = player.mod_settings
-	local legacy = settings["VariantHotkeys-mode"].value
-	if settings["VariantHotkeys-arrangement"].value ~= prototypes.mod_setting["VariantHotkeys-arrangement"].default_value
-		or settings["VariantHotkeys-looping"].value ~= prototypes.mod_setting["VariantHotkeys-looping"].default_value
-		or legacy == prototypes.mod_setting["VariantHotkeys-mode"].default_value then
-		return
-	end
-	if legacy == "factoriopedia-non-looping" then
-		settings["VariantHotkeys-arrangement"] = { value = "factoriopedia" }
-		settings["VariantHotkeys-looping"] = { value = false }
-	elseif legacy == "handmade" then
-		settings["VariantHotkeys-arrangement"] = { value = "handmade" }
-		settings["VariantHotkeys-looping"] = { value = true }
-	end
-end
-
-script.on_event(defines.events.on_player_created, function(event)
-	local player = game.get_player(event.player_index)
-	if player ~= nil then translate(player) end
-end)
-
-script.on_configuration_changed(function(data)
-	local change = data.mod_changes[script.mod_name]
-	if change == nil then return end
-	-- old_version is nil when this mod was just added to the save.
-	if change.old_version == nil or helpers.compare_versions(change.old_version, FIRST_VERSION_WITH_ARRANGEMENT) < 0 then
-		for _, player in pairs(game.players) do
-			translate(player)
+-- Not in on_configuration_changed: writing a setting immediately runs other mods' on_runtime_mod_setting_changed handlers,
+-- which may crash if those mods haven't migrated yet.
+script.on_nth_tick(60, function()
+	for _, player in pairs(game.connected_players) do
+		local settings = player.mod_settings
+		-- A schema newer than this version of the mod knows about runs nothing, and is left as it is.
+		for schema = settings["VariantHotkeys-schema"].value + 1, #migrations do
+			migrations[schema](settings)
+			settings["VariantHotkeys-schema"] = { value = schema }
 		end
 	end
 end)

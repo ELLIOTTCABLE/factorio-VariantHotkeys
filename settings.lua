@@ -31,4 +31,14 @@ data:extend{
         default_value = "factoriopedia-looping",
         hidden = true,
     },
+    -- Which settings migrations a player has had. The default must stay 0, so that settings from before this existed get them all. See control/legacy-settings.lua.
+    {
+        order = "a",
+        name = "VariantHotkeys-schema",
+        type = "int-setting",
+        setting_type = "runtime-per-user",
+        default_value = 0,
+        minimum_value = 0,
+        hidden = true,
+    },
 }
