@@ -1,10 +1,11 @@
 -- Factorio only tracks migrations per save, but settings can also live outside the save, in mod-settings.dat.
 -- So each player's settings carry their own schema number, in a hidden setting: how many of these migrations they've had.
 -- Append only: never reorder or remove an entry.
----@type fun(settings: LuaCustomTable<string, ModSetting>)[]
+---@type fun(player: LuaPlayer)[]
 local migrations = {
 	-- 1: The single Mode setting was split into Arrangement and Looping.
-	function(settings)
+	function(player)
+		local settings = player.mod_settings
 		-- Settings from before schema numbers existed may already have a choice in the new pair, which wins.
 		local untouched = settings["VariantHotkeys-arrangement"].value == "factoriopedia" and settings["VariantHotkeys-looping"].value
 		if not untouched then return end
@@ -14,7 +15,10 @@ local migrations = {
 			settings["VariantHotkeys-arrangement"] = { value = "handmade" }
 		elseif mode == "factoriopedia-non-looping" then
 			settings["VariantHotkeys-looping"] = { value = false }
+		else
+			return
 		end
+		player.print({ "VariantHotkeys-message.mode-carried-over" })
 	end,
 }
 
@@ -25,7 +29,7 @@ script.on_nth_tick(60, function()
 		local settings = player.mod_settings
 		-- A schema newer than this version of the mod knows about runs nothing, and is left as it is.
 		for schema = settings["VariantHotkeys-schema"].value + 1, #migrations do
-			migrations[schema](settings)
+			migrations[schema](player)
 			settings["VariantHotkeys-schema"] = { value = schema }
 		end
 	end
