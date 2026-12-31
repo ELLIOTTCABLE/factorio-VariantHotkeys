@@ -1,6 +1,9 @@
 -- Factorio only tracks migrations per save, but settings can also live outside the save, in mod-settings.dat.
 -- So each player's settings carry their own schema number, in a hidden setting: how many of these migrations they've had.
 -- Append only: never reorder or remove an entry.
+--
+-- This is a bit unidiomatic; most advice is just 'don't change settings' meaning'; but it drives me nuts to see six
+-- options in the dropdown, lol.
 ---@type fun(player: LuaPlayer)[]
 local migrations = {
 	-- 1: The single Mode setting was split into Arrangement and Looping.
