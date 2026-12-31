@@ -1,4 +1,12 @@
 ---------------------------------------------------------------------------------------------------
+Version: 1.6.1
+Date: 2026-12-31
+  Bugfixes:
+    - Fixed a crash when loading an older save alongside certain other mods (e.g. "What Items Do I Have?"), while carrying over the old Mode setting.
+    - The old Mode setting is now only carried over once, so it no longer overrides choosing the default Arrangement and Looping settings.
+  Changes:
+    - Shows a chat message when the old Mode setting is carried over.
+---------------------------------------------------------------------------------------------------
 Version: 1.6.0
 Date: 2026-12-21
   Features:
